@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071a2d">
+<title>TT16 GIS · Chuẩn hóa CSDL quy hoạch đô thị & nông thôn</title>
+<meta name="description" content="WebGIS minh họa cấu trúc CSDL GIS TT16, VN-2000 theo địa phương và quy trình hợp nhất dữ liệu quy hoạch lên hệ thống.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --nav:#071a2d;--nav2:#0d2942;--panel:#0b2136f4;--panel2:#102c46f7;
+  --line:#33536e;--text:#eef7ff;--muted:#9db4c8;--yellow:#ffd84d;--red:#ff4d3e;
+  --blue:#2f91ff;--cyan:#25c4d3;--green:#2ac879;--orange:#ff9d42;--pink:#e66fff;
+}
+*{box-sizing:border-box}
+html,body,#map{width:100%;height:100%;margin:0}
+body{overflow:hidden;background:#d8e5ea;font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--text)}
+button,input,select{font:inherit}
+#map{position:fixed;inset:66px 0 0;background:#d8e5ea}
+.topbar{position:fixed;z-index:4000;inset:0 0 auto;height:66px;display:flex;align-items:stretch;background:linear-gradient(180deg,#0b253e,#061828);border-bottom:1px solid #2b4d68;box-shadow:0 7px 20px #0006}
+.brand{min-width:295px;display:flex;align-items:center;padding:0 16px;border-right:1px solid #274760;gap:11px;white-space:nowrap}
+.brand-mark{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#931f1a;color:var(--yellow);font-weight:900;letter-spacing:.5px;box-shadow:inset 0 0 0 1px #ff77674d}
+.brand b{display:block;color:var(--yellow);font-size:14px;letter-spacing:.25px}.brand small{display:block;color:#9bb4c9;font-size:10px;margin-top:2px}
+.toolbar{display:flex;align-items:stretch;overflow-x:auto;overflow-y:hidden;flex:1;scrollbar-width:thin}
+.tool{min-width:86px;height:66px;border:0;border-right:1px solid #203f58;background:transparent;color:var(--text);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 9px;transition:.15s}
+.tool:hover,.tool.active{background:#12314c}.tool.active{box-shadow:inset 0 -3px var(--red)}
+.tool .ico{font-size:19px;line-height:1;color:var(--red)}.tool span:last-child{font-size:10px;font-weight:800;color:var(--yellow);white-space:nowrap}
+
+.left-dock{position:fixed;z-index:3000;left:14px;top:80px;width:min(390px,calc(100vw - 28px));max-height:calc(100vh - 106px);overflow:auto;background:var(--panel);border:1px solid #365773;border-radius:16px;box-shadow:0 18px 55px #0008;backdrop-filter:blur(14px)}
+.dock-head{position:sticky;top:0;z-index:5;padding:14px 14px 12px;background:#102d47;border-bottom:1px solid #365773}
+.eyebrow{font-size:10px;color:#8fb2cf;text-transform:uppercase;letter-spacing:.85px;font-weight:900}.dock-head h1{margin:5px 0 4px;font-size:18px;line-height:1.2;color:#fff}.dock-head p{margin:0;color:#a8bfd2;font-size:11px;line-height:1.45}
+.dock-body{padding:12px}
+.section{margin-bottom:13px;padding-bottom:13px;border-bottom:1px solid #2c4a61}.section:last-child{border:0;margin:0;padding:0}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;color:#d9e8f4;font-size:11px;text-transform:uppercase;letter-spacing:.55px;font-weight:900}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border:1px solid #456681;border-radius:999px;background:#0d2a43;color:#b9d0e2;font-size:9px;font-weight:800}
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.quick-card{position:relative;text-align:left;min-height:86px;padding:9px;border:1px solid #365772;border-radius:11px;background:#0d2941;color:#eaf5fd;cursor:pointer;transition:.15s}.quick-card:hover,.quick-card.active{border-color:#62a9e9;background:#123653;transform:translateY(-1px)}.quick-card.active:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;border-radius:11px 0 0 11px;background:var(--yellow)}
+.quick-card b{display:block;font-size:12px;color:#fff}.quick-card small{display:block;margin-top:4px;color:#9fb8cc;font-size:9.5px;line-height:1.35}.quick-card code{display:inline-block;margin-top:5px;color:var(--yellow);font-size:9.5px}
+.info-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.metric{padding:7px 5px;text-align:center;border:1px solid #34546e;border-radius:9px;background:#0c273f}.metric b{display:block;color:#fff;font-size:14px}.metric small{color:#8faac0;font-size:8.5px}
+.layer-row{display:flex;align-items:center;gap:8px;padding:7px 0}.layer-row input{accent-color:var(--blue);width:16px;height:16px}.swatch{width:14px;height:14px;border-radius:4px;flex:0 0 auto}.layer-row label{flex:1;font-size:11px}.layer-row small{display:block;color:#89a7be;font-size:9px;margin-top:1px}.range{width:100%;accent-color:var(--blue)}
+.schema-list{display:grid;gap:6px}.schema-item{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;padding:8px;border:1px solid #34536d;border-radius:10px;background:#0b263c}.schema-icon{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:#173b59;color:var(--yellow);font-weight:900;font-size:11px}.schema-item b{font-size:10.5px}.schema-item small{display:block;color:#91aac0;font-size:8.8px;margin-top:2px}.schema-count{font:800 10px ui-monospace,Consolas,monospace;color:#bde5ff}
+.pattern{padding:9px 10px;border:1px dashed #55728a;border-radius:10px;background:#091d2f;color:#b8cfe0;font-size:9.5px;line-height:1.45}.pattern code{color:var(--yellow)}
+.action{width:100%;min-height:38px;border:1px solid #42647f;border-radius:10px;background:#173751;color:#e8f4fd;font-weight:850;font-size:11px;cursor:pointer}.action:hover{filter:brightness(1.12)}.action.primary{background:linear-gradient(135deg,#166fd0,#3597f4);border-color:#4da8ff;color:#fff}.action.gold{border-color:#8a7122;color:var(--yellow);background:#2c2a16}.action-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}
+
+.right-card{position:fixed;z-index:2900;right:14px;top:80px;width:min(338px,calc(100vw - 28px));background:#fffffff2;color:#1b2a36;border:1px solid #aebdca;border-radius:15px;box-shadow:0 16px 45px #0005;overflow:hidden;backdrop-filter:blur(9px)}
+.right-head{padding:10px 12px;background:#102c45;color:#fff;border-bottom:1px solid #2e4f69}.right-head b{color:var(--yellow);font-size:12px}.right-head small{display:block;color:#9fb6c9;font-size:9px;margin-top:2px}.right-body{padding:10px 11px}.template-title{font-size:16px;font-weight:900;color:#10283b}.template-sub{margin-top:3px;font-size:10px;color:#5c6f7e;line-height:1.4}.kv{margin-top:9px;display:grid;grid-template-columns:1fr 1fr;gap:6px}.kv div{padding:7px;border:1px solid #d0d9e0;border-radius:8px;background:#f5f8fa}.kv small{display:block;color:#718291;font-size:8.5px}.kv b{display:block;margin-top:2px;color:#132b3d;font:850 10.5px ui-monospace,Consolas,monospace}
+.rule-title{margin:10px 0 5px;font-size:9px;text-transform:uppercase;letter-spacing:.45px;color:#708391;font-weight:900}.rule{display:flex;gap:7px;align-items:flex-start;padding:5px 0;font-size:9.5px;line-height:1.35;color:#344b5c}.ok{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;background:#ddf7e9;color:#168a51;font-size:9px;font-weight:900}.warn{background:#fff0d9;color:#b46c00}.demo-note{margin-top:9px;padding:8px 9px;border-radius:8px;background:#fff6d9;border:1px solid #efd489;color:#7d5a00;font-size:9px;line-height:1.4}
+
+.legend{position:fixed;z-index:2600;right:14px;bottom:49px;width:255px;padding:9px 10px;border:1px solid #b9c4cd;border-radius:11px;background:#ffffffee;color:#22313d;box-shadow:0 9px 30px #0003}.legend b{font-size:10px}.legend-row{display:flex;align-items:center;gap:7px;margin-top:6px;font-size:9px;color:#526673}.legend-symbol{width:20px;height:10px;border-radius:3px}.legend-line{height:3px}.legend-dot{width:10px;height:10px;border-radius:50%;margin-left:5px;margin-right:5px}
+.status{position:fixed;z-index:2600;left:14px;bottom:12px;display:flex;align-items:center;gap:9px;padding:7px 11px;border:1px solid #48637a;border-radius:999px;background:#0c2a42e9;color:#d6e6f3;box-shadow:0 8px 24px #0005;font-size:10px;backdrop-filter:blur(8px)}.status .dot{width:7px;height:7px;border-radius:50%;background:#2ad07d}.status code{color:var(--yellow)}
+.source-badge{position:fixed;z-index:2600;right:14px;bottom:12px;padding:7px 10px;border-radius:999px;border:1px solid #49667d;background:#0c2a42e9;color:#d7e7f3;font-size:9px;backdrop-filter:blur(8px)}.source-badge b{color:var(--yellow)}
+
+.modal{position:fixed;z-index:5000;inset:0;display:none;place-items:center;padding:18px;background:#04101bcf;backdrop-filter:blur(8px)}.modal.open{display:grid}.modal-card{width:min(800px,100%);max-height:88vh;overflow:auto;background:#fff;color:#172a3a;border-radius:18px;box-shadow:0 25px 80px #000b}.modal-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:13px 15px;background:#0c2a43;color:#fff}.modal-head b{color:var(--yellow)}.close{width:31px;height:31px;border:1px solid #547086;border-radius:8px;background:#173b58;color:#fff;cursor:pointer;font-size:18px}.modal-body{padding:15px}.pipeline{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.pipe{position:relative;padding:10px 8px;border:1px solid #ced9e1;border-radius:10px;background:#f7fafc;min-height:100px}.pipe:not(:last-child):after{content:"→";position:absolute;right:-9px;top:38px;z-index:2;color:#3488d3;font-weight:900}.pipe b{display:block;color:#16314a;font-size:10px}.pipe small{display:block;margin-top:5px;color:#667b8c;font-size:9px;line-height:1.45}.catalog{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}.catalog-item{padding:8px;border:1px solid #d2dce3;border-radius:8px;background:#f7f9fb}.catalog-item b{display:block;font-size:10px;color:#20384a}.catalog-item small{display:block;margin-top:3px;font-size:8.5px;color:#718493}.search{width:100%;height:38px;margin-top:8px;padding:0 10px;border:1px solid #b8c7d3;border-radius:9px;outline:none}.search:focus{border-color:#3c95e4;box-shadow:0 0 0 3px #3c95e422}
+.validator-result{display:none;margin-top:10px;padding:10px;border-radius:9px;background:#ecfaf3;border:1px solid #a6dfbf;color:#17683f;font-size:10px;line-height:1.55}.validator-result.show{display:block}
+
+.leaflet-control-zoom{display:none}.leaflet-control-attribution{display:none}.leaflet-popup-content-wrapper{border-radius:13px;box-shadow:0 12px 32px #0005}.leaflet-popup-content{margin:12px 13px;min-width:245px}.popup h3{margin:0 0 4px;color:#112b40;font-size:13px}.popup .class{display:inline-block;margin:2px 0 7px;padding:3px 6px;border-radius:6px;background:#e7f2fb;color:#17598f;font:800 9px ui-monospace,Consolas,monospace}.popup table{border-collapse:collapse;width:100%;font-size:9px}.popup td{padding:3px 0;border-bottom:1px solid #edf1f4;vertical-align:top}.popup td:first-child{width:43%;color:#6b7e8c}.popup td:last-child{font-weight:700;color:#253d4e}.popup .explain{margin-top:7px;padding:7px 8px;border-left:3px solid #2e92ef;background:#f4f9fd;color:#456173;font-size:8.8px;line-height:1.45}.popup .legal{margin-top:6px;color:#9a6e00;font-size:8.4px}
+
+@media(max-width:1100px){.right-card{display:none}.legend{right:10px}.brand{min-width:235px}.tool{min-width:75px}}
+@media(max-width:760px){#map{inset:58px 0 0}.topbar{height:58px}.brand{min-width:150px;padding:0 9px}.brand-mark{width:34px;height:34px}.brand b{font-size:11px}.brand small{display:none}.tool{height:58px;min-width:60px;padding:4px}.tool span:last-child{font-size:8.5px}.left-dock{left:8px;right:8px;top:auto;bottom:50px;width:auto;max-height:45vh}.quick-grid{grid-template-columns:1fr 1fr}.legend{display:none}.status{left:8px;bottom:8px}.source-badge{display:none}.pipeline{grid-template-columns:1fr}.pipe:not(:last-child):after{content:"↓";right:auto;left:50%;top:auto;bottom:-12px}.catalog{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div id="map" aria-label="WebGIS minh họa TT16"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">16</div>
+    <div><b>TT16 · GIS QUY HOẠCH</b><small>Chuẩn hóa CSDL đô thị & nông thôn · VN-2000</small></div>
+  </div>
+  <nav class="toolbar" aria-label="Công cụ WebGIS">
+    <button class="tool" id="homeBtn"><span class="ico">⌂</span><span>Toàn quốc</span></button>
+    <button class="tool" id="zoomInBtn"><span class="ico">＋</span><span>Phóng to</span></button>
+    <button class="tool" id="zoomOutBtn"><span class="ico">－</span><span>Thu nhỏ</span></button>
+    <button class="tool" id="samplesBtn"><span class="ico">◎</span><span>5 mẫu CRS</span></button>
+    <button class="tool" id="pipelineBtn"><span class="ico">⇄</span><span>Quy trình</span></button>
+    <button class="tool" id="catalogBtn"><span class="ico">▦</span><span>34 địa phương</span></button>
+    <button class="tool" id="validatorBtn"><span class="ico">✓</span><span>Validator</span></button>
+    <button class="tool" id="fullBtn"><span class="ico">⛶</span><span>Toàn màn hình</span></button>
+  </nav>
+</header>
+
+<aside class="left-dock" id="leftDock">
+  <div class="dock-head">
+    <div class="eyebrow">TT16 · WebGIS reference implementation</div>
+    <h1>Hợp CSDL GIS quy hoạch lên hệ thống</h1>
+    <p>Minh họa cách tổ chức <b>HoSoGIS</b>, kiểm soát CRS VN-2000, kiểu hình học, tên lớp và thuộc tính trước khi công bố/khai thác trên WebGIS.</p>
+  </div>
+  <div class="dock-body">
+    <section class="section">
+      <div class="section-title"><span>05 mẫu tọa độ minh họa</span><span class="badge">4 địa phương + 1 múi 6°</span></div>
+      <div class="quick-grid" id="quickGrid"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-title"><span>Cấu trúc HoSoGIS</span><span class="badge">GDB / GPKG</span></div>
+      <div class="schema-list">
+        <div class="schema-item"><div class="schema-icon">HT</div><div><b>HienTrang.*</b><small>14 nhóm chuyên đề hiện trạng</small></div><span class="schema-count" id="htCount">67 FC</span></div>
+        <div class="schema-item"><div class="schema-icon">QH</div><div><b>QuyHoach.*</b><small>14 nhóm chuyên đề quy hoạch</small></div><span class="schema-count" id="qhCount">79 FC</span></div>
+        <div class="schema-item"><div class="schema-icon">NỀN</div><div><b>NenDiaHinh.*</b><small>Nền địa hình / nền địa lý</small></div><span class="schema-count" id="nenCount">4 FC</span></div>
+        <div class="schema-item"><div class="schema-icon">MỐC</div><div><b>MocGioi.*</b><small>Điểm · đường · vùng mốc giới</small></div><span class="schema-count" id="mocCount">3 FC</span></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-title"><span>Lớp WebGIS</span><span class="badge">mapVN2 core</span></div>
+      <div class="layer-row"><input id="wmsVisible" type="checkbox" checked><span class="swatch" style="background:#21b4c3"></span><label for="wmsVisible"><b>Bản đồ nền Việt Nam</b><small>WMS vietnam_2026</small></label></div>
+      <input class="range" id="wmsOpacity" type="range" min="0" max="100" value="92">
+      <div class="layer-row"><input id="labelsVisible" type="checkbox" checked><span class="swatch" style="background:#fff;border:1px solid #8da0af"></span><label for="labelsVisible"><b>Nhãn bản đồ</b><small>WMS vietnam_label_2026</small></label></div>
+      <div class="layer-row"><input id="demoLand" type="checkbox" checked><span class="swatch" style="background:#ff9d42"></span><label for="demoLand"><b>ChucNangSuDungDat_A</b><small>Vùng sử dụng đất minh họa</small></label></div>
+      <div class="layer-row"><input id="demoRoad" type="checkbox" checked><span class="swatch" style="background:#f44336"></span><label for="demoRoad"><b>MangLuoiGiaoThongDuongBo_L</b><small>Tuyến giao thông minh họa</small></label></div>
+      <div class="layer-row"><input id="demoPoint" type="checkbox" checked><span class="swatch" style="background:#2e91ef"></span><label for="demoPoint"><b>TenDonViHanhChinh_P</b><small>Điểm địa danh / hành chính</small></label></div>
+      <div class="layer-row"><input id="demoMoc" type="checkbox" checked><span class="swatch" style="background:#d763ef"></span><label for="demoMoc"><b>MocGioiQuyHoach_P</b><small>Mốc giới minh họa</small></label></div>
+    </section>
+
+    <section class="section">
+      <div class="section-title"><span>Khóa nhận dạng tối thiểu</span><span class="badge">attribute</span></div>
+      <div class="pattern">
+        <code>maThongTinQH</code> · <code>maHoSoQH</code> · <code>maDoiTuong</code> · <code>tenDoiTuong</code> · <code>phanLoai</code> · <code>ghiChu</code><br><br>
+        Mẫu mã hồ sơ: <code>&lt;Mã ĐVHC&gt;&lt;Loại QH&gt;&lt;x&gt;&lt;xx&gt;&lt;xxxx&gt;</code>
+      </div>
+      <div class="action-row"><button class="action primary" id="openPipeline">Xem pipeline</button><button class="action gold" id="openValidator">Kiểm tra chuẩn</button></div>
+    </section>
+  </div>
+</aside>
+
+<aside class="right-card" id="rightCard">
+  <div class="right-head"><b>THÔNG TIN TEMPLATE</b><small>CRS và schema đích khi nạp CSDL</small></div>
+  <div class="right-body">
+    <div class="template-title" id="templateName">Hà Nội</div>
+    <div class="template-sub" id="templateArchive"></div>
+    <div class="kv">
+      <div><small>Hệ tọa độ</small><b id="templateEpsg">EPSG:5897</b></div>
+      <div><small>Kinh tuyến trục</small><b id="templateCm">105°00'</b></div>
+      <div><small>Kiểu vùng</small><b>_A · Area</b></div>
+      <div><small>Kiểu tuyến/điểm</small><b>_L / _P</b></div>
+    </div>
+    <div class="rule-title">Điểm kiểm soát trước khi publish</div>
+    <div class="rule"><span class="ok">✓</span><span>CRS VN-2000 đúng template địa phương; không gán nhầm CRS để “ép” tọa độ.</span></div>
+    <div class="rule"><span class="ok">✓</span><span>Đường/tuyến là polyline liên tục; vùng phải khép kín; điểm quản lý đúng kiểu Point.</span></div>
+    <div class="rule"><span class="ok">✓</span><span>Tên lớp, hậu tố <b>_P/_L/_A</b>, trường mã hồ sơ và mã đối tượng phải đúng data contract.</span></div>
+    <div class="rule"><span class="ok warn">!</span><span>Không coi bản đồ minh họa trên trang này là hồ sơ quy hoạch pháp lý.</span></div>
+    <div class="demo-note">Click các polygon, tuyến, điểm và mốc trên bản đồ để xem popup giải thích cách một đối tượng CAD/GIS được ánh xạ vào schema TT16.</div>
+  </div>
+</aside>
+
+<div class="legend">
+  <b>KÝ HIỆU MINH HỌA TT16</b>
+  <div class="legend-row"><span class="legend-symbol" style="background:#ff9d426b;border:2px solid #f08a28"></span>Vùng · hậu tố <b>_A</b></div>
+  <div class="legend-row"><span class="legend-symbol legend-line" style="background:#f44336"></span>Đường · hậu tố <b>_L</b></div>
+  <div class="legend-row"><span class="legend-symbol legend-dot" style="background:#2e91ef"></span>Điểm · hậu tố <b>_P</b></div>
+  <div class="legend-row"><span class="legend-symbol legend-dot" style="background:#d763ef;border-radius:2px;transform:rotate(45deg)"></span>Mốc giới quy hoạch</div>
+</div>
+
+<div class="status"><span class="dot"></span><span id="coord">16.00000°, 106.00000°</span><span>·</span><code id="scaleText">1:—</code></div>
+<div class="source-badge"><b>mapVN2 core</b> · WMS nền + nhãn · TT16 demo overlay</div>
+
+<div class="modal" id="pipelineModal" aria-hidden="true">
+  <div class="modal-card">
+    <div class="modal-head"><b>PIPELINE HỢP CSDL GIS TT16</b><button class="close" data-close>×</button></div>
+    <div class="modal-body">
+      <div class="pipeline">
+        <div class="pipe"><b>1 · Nguồn</b><small>DWG/DXF/DGN, SHP/GPKG, GeoTIFF, Excel tọa độ, hồ sơ scan.</small></div>
+        <div class="pipe"><b>2 · Chuẩn hóa</b><small>Phân lớp, sửa geometry, đóng vùng, nối tuyến, đối soát layer/block.</small></div>
+        <div class="pipe"><b>3 · VN-2000</b><small>Chọn đúng template tỉnh/thành hoặc mẫu múi 6°, kiểm tra CRS và kinh tuyến trục.</small></div>
+        <div class="pipe"><b>4 · TT16 Schema</b><small>Map vào HienTrang / QuyHoach / NenDiaHinh / MocGioi; điền thuộc tính bắt buộc.</small></div>
+        <div class="pipe"><b>5 · Publish</b><small>Topology + QA/QC → GDB/GPKG/PostGIS → WMS/WFS/vector tile → WebGIS.</small></div>
+      </div>
+      <h3 style="font-size:13px;margin:16px 0 6px">Nguyên tắc dữ liệu đích</h3>
+      <p style="font-size:10px;line-height:1.6;color:#5e7383;margin:0">WebGIS chỉ là lớp khai thác phía trên. CSDL gốc phải giữ được mã hồ sơ, mã đối tượng, hình học và thuộc tính để có thể kiểm tra, truy vết và tái tạo sản phẩm bản đồ. Không nên chuyển quy hoạch thành ảnh raster duy nhất nếu mục tiêu là xây CSDL dùng lâu dài.</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="catalogModal" aria-hidden="true">
+  <div class="modal-card">
+    <div class="modal-head"><b>DANH MỤC 34 TEMPLATE ĐỊA PHƯƠNG</b><button class="close" data-close>×</button></div>
+    <div class="modal-body">
+      <p style="font-size:10px;line-height:1.5;color:#5b7080;margin:0">Bộ template nguồn gồm 34 địa phương, mỗi template đã gắn hệ VN-2000 theo kinh tuyến trục tương ứng; ngoài ra có một template VN-2000 múi 6° kinh tuyến 105°.</p>
+      <input class="search" id="catalogSearch" placeholder="Tìm địa phương, EPSG hoặc kinh tuyến trục…">
+      <div class="catalog" id="catalogList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="validatorModal" aria-hidden="true">
+  <div class="modal-card" style="width:min(620px,100%)">
+    <div class="modal-head"><b>TT16 GIS VALIDATOR · DEMO</b><button class="close" data-close>×</button></div>
+    <div class="modal-body">
+      <div class="rule"><span class="ok">1</span><span><b>CRS:</b> đối chiếu EPSG / kinh tuyến trục với template địa phương.</span></div>
+      <div class="rule"><span class="ok">2</span><span><b>Schema:</b> kiểm tra GDB, Feature Dataset, Feature Class, hậu tố _P/_L/_A.</span></div>
+      <div class="rule"><span class="ok">3</span><span><b>Geometry:</b> null geometry, self-intersection, polygon chưa khép, line đứt đoạn.</span></div>
+      <div class="rule"><span class="ok">4</span><span><b>Attributes:</b> maThongTinQH, maHoSoQH, maDoiTuong, tenDoiTuong, phanLoai, ghiChu.</span></div>
+      <div class="rule"><span class="ok">5</span><span><b>Topology:</b> overlap/gap bất hợp lý, đối tượng ngoài ranh giới, lỗi mạng tuyến.</span></div>
+      <button class="action primary" id="runValidator" style="margin-top:9px">Chạy kiểm tra minh họa</button>
+      <div class="validator-result" id="validatorResult"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const WMS_URL='https://cache.bando.com.vn/service';
+const samples=[
+  {id:'HaNoi',code:'01',name:'Hà Nội',epsg:5897,cm:"105°00'",center:[21.0285,105.8542],zoom:10,archive:'01.HaNoi.CTDL_QuyHoachDTNT_TT16_VN2000_105-00_gdb_template.zip',counts:[67,79,4,3]},
+  {id:'QuangNinh',code:'22',name:'Quảng Ninh',epsg:5899,cm:"107°45'",center:[20.9712,107.0448],zoom:9,archive:'22.QuangNinh.CTDL_QuyHoachDTNT_TT16_VN2000_107-45_gdb_template.zip',counts:[67,79,4,3]},
+  {id:'GiaLai',code:'52',name:'Gia Lai',epsg:9217,cm:"108°15'",center:[13.9718,108.0151],zoom:9,archive:'52.GiaLai.CTDL_QuyHoachDTNT_TT16_VN2000_108-15_gdb_template.zip',counts:[67,79,4,3]},
+  {id:'VinhLong',code:'86',name:'Vĩnh Long',epsg:9209,cm:"105°30'",center:[10.2537,105.9722],zoom:10,archive:'86.VinhLong.CTDL_QuyHoachDTNT_TT16_VN2000_105-30_gdb_template.zip',counts:[67,79,4,3]},
+  {id:'Mui6',code:'--',name:'VN-2000 múi 6°',epsg:3405,cm:"105°00'",center:[16.0,105.0],zoom:6,archive:'CTDL_QuyHoachDTNT_TT16_VN2000_105-00_Mui6_gdb_template.zip',counts:[67,79,4,3]}
+];
+const catalog=[
+ ['01','Hà Nội','105°00\'','5897'],['04','Cao Bằng','105°45\'','9210'],['08','Tuyên Quang','106°00\'','9211'],['11','Điện Biên','103°00\'','9205'],['12','Lai Châu','104°45\'','9208'],['14','Sơn La','104°00\'','9206'],['15','Lào Cai','104°45\'','9208'],['19','Thái Nguyên','106°30\'','9213'],['20','Lạng Sơn','107°15\'','9215'],['22','Quảng Ninh','107°45\'','5899'],['24','Bắc Ninh','107°00\'','9214'],['25','Phú Thọ','104°45\'','9208'],['31','Hải Phòng','105°45\'','9210'],['33','Hưng Yên','105°30\'','9209'],['37','Ninh Bình','105°00\'','5897'],['38','Thanh Hóa','105°00\'','5897'],['40','Nghệ An','104°45\'','9208'],['42','Hà Tĩnh','105°30\'','9209'],['44','Quảng Trị','106°00\'','9211'],['46','Huế','107°00\'','9214'],['48','Đà Nẵng','107°45\'','5899'],['51','Quảng Ngãi','108°00\'','5898'],['52','Gia Lai','108°15\'','9217'],['56','Khánh Hòa','108°15\'','9217'],['66','Đắk Lắk','108°30\'','9218'],['68','Lâm Đồng','107°45\'','5899'],['75','Đồng Nai','107°45\'','5899'],['79','TP. Hồ Chí Minh','105°45\'','9210'],['80','Tây Ninh','105°45\'','9210'],['82','Đồng Tháp','105°00\'','5897'],['86','Vĩnh Long','105°30\'','9209'],['91','An Giang','104°45\'','9208'],['92','Cần Thơ','105°00\'','5897'],['96','Cà Mau','104°30\'','9207']
+];
+
+const map=L.map('map',{center:[16,106],zoom:6,minZoom:4,maxZoom:18,zoomControl:false,attributionControl:false,preferCanvas:true});
+L.control.scale({imperial:false,metric:true,maxWidth:160,position:'bottomleft'}).addTo(map);
+map.createPane('wmsBasePane'); map.getPane('wmsBasePane').style.zIndex=340;
+map.createPane('wmsLabelPane'); map.getPane('wmsLabelPane').style.zIndex=440; map.getPane('wmsLabelPane').style.pointerEvents='none';
+map.createPane('demoPane'); map.getPane('demoPane').style.zIndex=650;
+
+const terrain=L.tileLayer('https://services.arcgisonline.com/arcgis/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:18});
+terrain.addTo(map);
+
+// Reused from mapVN2: viewport-sized WMS requests keep the map and label layers aligned.
+class ViewportWMS{
+  constructor(layerName,pane,{buffer=0,maxSize=2200}={}){this.layerName=layerName;this.pane=pane;this.buffer=buffer;this.maxSize=maxSize;this.visible=true;this.opacity=1;this.current=null;this.seq=0;this.timer=null}
+  setVisible(v){this.visible=!!v;if(this.current)this.current.setOpacity(this.visible?this.opacity:0);if(this.visible)this.schedule(0)}
+  setOpacity(v){this.opacity=Math.max(0,Math.min(1,v));if(this.current)this.current.setOpacity(this.visible?this.opacity:0)}
+  schedule(ms=110){clearTimeout(this.timer);this.timer=setTimeout(()=>this.load(),ms)}
+  makeRequest(){const bounds=map.getBounds();let b=bounds;if(this.buffer>0){const sw=bounds.getSouthWest(),ne=bounds.getNorthEast(),dlat=(ne.lat-sw.lat)*this.buffer,dlng=(ne.lng-sw.lng)*this.buffer;b=L.latLngBounds([sw.lat-dlat,sw.lng-dlng],[ne.lat+dlat,ne.lng+dlng])}const nw=map.options.crs.project(b.getNorthWest()),se=map.options.crs.project(b.getSouthEast()),size=map.getSize(),factor=this.buffer>0?1+this.buffer*2:1;let width=Math.max(256,Math.round(size.x*factor)),height=Math.max(256,Math.round(size.y*factor));const mx=Math.max(width,height);if(mx>this.maxSize){const r=this.maxSize/mx;width=Math.round(width*r);height=Math.round(height*r)}const params=new URLSearchParams({SERVICE:'WMS',REQUEST:'GetMap',VERSION:'1.1.1',LAYERS:this.layerName,STYLES:'',FORMAT:'image/png',TRANSPARENT:'true',TILED:'false',WIDTH:String(width),HEIGHT:String(height),SRS:'EPSG:3857',BBOX:[nw.x,se.y,se.x,nw.y].join(','),_v:String(Date.now())});return{url:WMS_URL+'?'+params.toString(),bounds:b}}
+  load(){if(!this.visible)return;const token=++this.seq,req=this.makeRequest(),img=new Image();img.crossOrigin='anonymous';img.onload=()=>{if(token!==this.seq)return;const next=L.imageOverlay(req.url,req.bounds,{pane:this.pane,opacity:0,interactive:false});next.addTo(map);requestAnimationFrame(()=>next.setOpacity(this.opacity));const old=this.current;this.current=next;if(old)setTimeout(()=>{if(map.hasLayer(old))map.removeLayer(old)},180)};img.onerror=()=>{if(token===this.seq)setTimeout(()=>this.load(),900)};img.src=req.url}
+}
+const vnMap=new ViewportWMS('vietnam_2026','wmsBasePane',{buffer:.12,maxSize:2200});
+const vnLabels=new ViewportWMS('vietnam_label_2026','wmsLabelPane',{buffer:0,maxSize:2200});
+function refreshWms(){vnMap.schedule(80);vnLabels.schedule(120)}
+map.on('moveend zoomend resize',refreshWms);setTimeout(refreshWms,100);vnMap.setOpacity(.92);
+
+const groups={land:L.layerGroup().addTo(map),road:L.layerGroup().addTo(map),point:L.layerGroup().addTo(map),moc:L.layerGroup().addTo(map)};
+let current=samples[0];
+function popup(title,cls,rows,explain){return `<div class="popup"><h3>${title}</h3><span class="class">${cls}</span><table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table><div class="explain">${explain}</div><div class="legal">Dữ liệu hình học trên trang là minh họa kỹ thuật, không phải dữ liệu quy hoạch pháp lý.</div></div>`}
+function clearDemo(){Object.values(groups).forEach(g=>g.clearLayers())}
+function buildDemo(s){
+  clearDemo();const [lat,lng]=s.center,dy=s.id==='Mui6'?0.9:.055,dx=s.id==='Mui6'?1.1:.075;
+  const land=L.polygon([[lat-dy,lng-dx],[lat-dy*.7,lng+dx],[lat+dy*.65,lng+dx*.7],[lat+dy,lng-dx*.7]],{pane:'demoPane',color:'#ed861f',weight:2,fillColor:'#ff9d42',fillOpacity:.28});
+  land.bindPopup(popup('Vùng chức năng sử dụng đất','ChucNangSuDungDat_A',[['GDB đích','QuyHoach.gdb'],['Geometry','Area / Polygon'],['maHoSoQH','<Mã ĐVHC><Loại QH><x><xx><xxxx>'],['CRS',`EPSG:${s.epsg}`],['Kinh tuyến trục',s.cm]],'Đối tượng miền/vùng phải là polygon khép kín. Khi hợp CSDL, cần giữ mã hồ sơ, phân loại đất và các chỉ tiêu bổ sung thay vì chỉ giữ màu hiển thị.')).addTo(groups.land);
+  const road=L.polyline([[lat-dy*.75,lng-dx*1.15],[lat-dy*.15,lng-dx*.25],[lat+dy*.2,lng+dx*.2],[lat+dy*.72,lng+dx*1.1]],{pane:'demoPane',color:'#f44336',weight:5,opacity:.9});
+  road.bindPopup(popup('Mạng lưới giao thông đường bộ','MangLuoiGiaoThongDuongBo_L',[['GDB đích','QuyHoach.gdb'],['Geometry','Line / Polyline'],['Tên đường','Tuyến minh họa'],['CRS',`EPSG:${s.epsg}`],['Hậu tố','_L = Line']], 'Đối tượng tuyến cần liên tục, không đứt đoạn bất hợp lý. Các thuộc tính như tên đường, cấp đường, lộ giới, mặt cắt và trạng thái quy hoạch nên được giữ trong feature class.')).addTo(groups.road);
+  const pt=L.circleMarker([lat,lng],{pane:'demoPane',radius:8,color:'#fff',weight:2,fillColor:'#2e91ef',fillOpacity:1});
+  pt.bindPopup(popup('Tên đơn vị hành chính','TenDonViHanhChinh_P',[['GDB đích','QuyHoach.gdb / HienTrang.gdb'],['Geometry','Point'],['Tên đối tượng',s.name],['Mã ĐVHC',s.code],['CRS',`EPSG:${s.epsg}`]],'Hậu tố _P biểu thị lớp điểm. Điểm được dùng cho địa danh, công trình hoặc đối tượng cần quản lý theo vị trí chèn/tọa độ.')).addTo(groups.point);
+  const mocIcon=L.divIcon({className:'',html:'<div style="width:15px;height:15px;background:#d763ef;border:2px solid white;transform:rotate(45deg);box-shadow:0 2px 8px #0008"></div>',iconSize:[15,15],iconAnchor:[7,7]});
+  const moc=L.marker([lat+dy*.76,lng-dx*.76],{pane:'demoPane',icon:mocIcon});
+  moc.bindPopup(popup('Điểm mốc giới quy hoạch','MocGioiQuyHoach_P',[['GDB đích','MocGioi.gdb'],['Feature Dataset','MocGioiQuyHoach'],['Geometry','Point'],['CRS',`EPSG:${s.epsg}`],['Quan hệ','Có thể liên kết tuyến/vùng mốc']], 'Mốc giới là một CSDL riêng trong HoSoGIS. Trên hệ thống nên giữ được điểm, tuyến và vùng mốc để truy vết hồ sơ cắm mốc và quản lý theo quy hoạch.')).addTo(groups.moc);
+}
+function selectSample(id,fly=true){
+  const s=samples.find(x=>x.id===id)||samples[0];current=s;buildDemo(s);
+  document.querySelectorAll('.quick-card').forEach(b=>b.classList.toggle('active',b.dataset.id===s.id));
+  document.getElementById('templateName').textContent=s.name;
+  document.getElementById('templateArchive').textContent=s.archive;
+  document.getElementById('templateEpsg').textContent='EPSG:'+s.epsg;
+  document.getElementById('templateCm').textContent=s.cm;
+  ['htCount','qhCount','nenCount','mocCount'].forEach((id,i)=>document.getElementById(id).textContent=s.counts[i]+' FC');
+  if(fly)map.flyTo(s.center,s.zoom,{duration:.85});
+}
+function renderQuick(){const box=document.getElementById('quickGrid');box.innerHTML=samples.map(s=>`<button class="quick-card" data-id="${s.id}"><b>${s.name}</b><small>${s.id==='Mui6'?'Mẫu quốc gia / UTM zone 48N':'Mã '+s.code+' · VN-2000 TM'} · KT ${s.cm}</small><code>EPSG:${s.epsg}</code></button>`).join('');box.querySelectorAll('button').forEach(b=>b.onclick=()=>selectSample(b.dataset.id,true))}
+function renderCatalog(q=''){const key=q.trim().toLowerCase();const rows=catalog.filter(r=>!key||r.join(' ').toLowerCase().includes(key));document.getElementById('catalogList').innerHTML=rows.map(r=>`<div class="catalog-item"><b>${r[0]} · ${r[1]}</b><small>VN-2000 · KT ${r[2]} · EPSG:${r[3]}</small></div>`).join('')||'<p>Không tìm thấy.</p>'}
+renderQuick();renderCatalog();selectSample('HaNoi',false);
+
+const modalIds=['pipelineModal','catalogModal','validatorModal'];
+function closeModals(){modalIds.forEach(id=>{const m=document.getElementById(id);m.classList.remove('open');m.setAttribute('aria-hidden','true')})}
+function openModal(id){closeModals();const m=document.getElementById(id);m.classList.add('open');m.setAttribute('aria-hidden','false')}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModals);document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals()});
+document.getElementById('pipelineBtn').onclick=()=>openModal('pipelineModal');document.getElementById('openPipeline').onclick=()=>openModal('pipelineModal');
+document.getElementById('catalogBtn').onclick=()=>openModal('catalogModal');document.getElementById('validatorBtn').onclick=()=>openModal('validatorModal');document.getElementById('openValidator').onclick=()=>openModal('validatorModal');
+document.getElementById('catalogSearch').oninput=e=>renderCatalog(e.target.value);
+document.getElementById('runValidator').onclick=()=>{const out=document.getElementById('validatorResult');out.classList.add('show');out.innerHTML=`<b>PASS · DEMO</b><br>Template: ${current.name} · EPSG:${current.epsg}<br>✓ CRS đã chọn theo mẫu &nbsp; ✓ Hậu tố geometry hợp lệ &nbsp; ✓ 4 nhóm HoSoGIS đã nhận diện<br><span style="color:#5d7a6b">Để kiểm tra file thật cần backend/desktop validator đọc trực tiếp GDB/GPKG/DWG.</span>`};
+
+document.getElementById('homeBtn').onclick=()=>map.flyTo([16,106],6,{duration:.8});document.getElementById('zoomInBtn').onclick=()=>map.zoomIn();document.getElementById('zoomOutBtn').onclick=()=>map.zoomOut();document.getElementById('samplesBtn').onclick=()=>{document.getElementById('leftDock').scrollTo({top:0,behavior:'smooth'})};document.getElementById('fullBtn').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+document.getElementById('wmsVisible').onchange=e=>vnMap.setVisible(e.target.checked);document.getElementById('labelsVisible').onchange=e=>vnLabels.setVisible(e.target.checked);document.getElementById('wmsOpacity').oninput=e=>vnMap.setOpacity(e.target.value/100);
+[['demoLand','land'],['demoRoad','road'],['demoPoint','point'],['demoMoc','moc']].forEach(([id,key])=>document.getElementById(id).onchange=e=>{if(e.target.checked){groups[key].addTo(map)}else if(map.hasLayer(groups[key]))map.removeLayer(groups[key])});
+
+function calcScale(lat){const z=map.getZoom(),res=156543.03392804097*Math.cos(lat*Math.PI/180)/Math.pow(2,z);return Math.max(1,Math.round(res*96*39.37))}
+map.on('mousemove',e=>{document.getElementById('coord').textContent=e.latlng.lat.toFixed(5)+'°, '+e.latlng.lng.toFixed(5)+'°';document.getElementById('scaleText').textContent='1:'+calcScale(e.latlng.lat).toLocaleString('vi-VN')});
+map.on('zoomend',()=>{document.getElementById('scaleText').textContent='1:'+calcScale(map.getCenter().lat).toLocaleString('vi-VN')});
+document.getElementById('scaleText').textContent='1:'+calcScale(16).toLocaleString('vi-VN');
+})();
+</script>
+</body>
+</html>
